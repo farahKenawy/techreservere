@@ -2,6 +2,7 @@
 
 namespace App\Domain\Equipment\Service;
 
+use App\Domain\Equipment\Contract\EquipmentReportDataProviderContract;
 use App\Domain\Equipment\DTO\EquipmentCreateRequestDTO;
 use App\Domain\Equipment\DTO\EquipmentResponseDTO;
 use App\Domain\Equipment\Entity\EquipmentEntity;
@@ -12,7 +13,8 @@ use App\Shared\Exceptions\DomainValidationException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\Connection;
 
-class EquipmentManagementService
+// AI MODIFIED: EquipmentManagementService
+class EquipmentManagementService implements EquipmentReportDataProviderContract
 {
     private const ALLOWED_OPERATIONAL_STATUSES = [
         'Available',

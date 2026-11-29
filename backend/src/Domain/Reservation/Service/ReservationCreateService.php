@@ -22,6 +22,7 @@ class ReservationCreateService
 {
     private const BUSINESS_START_MINUTES = 420;
     private const BUSINESS_END_MINUTES = 1260;
+    private const MAX_RESERVATION_DURATION_HOURS = 24;
     private const ACTIVITY_TITLE_MAX_LENGTH = 120;
     private const PURPOSE_DESCRIPTION_MAX_LENGTH = 200;
     private const ACTIVITY_TYPE_MAX_LENGTH = 100;
@@ -122,6 +123,10 @@ class ReservationCreateService
 
         if ($endDateTime <= $eventDateTime) {
             throw new DomainValidationException('Reservation end time must be after the start time.', 'ReservationEndBeforeStart');
+        }
+
+        if ($endDateTime->getTimestamp() - $eventDateTime->getTimestamp() > self::MAX_RESERVATION_DURATION_HOURS * 3600) {
+            throw new DomainValidationException('A reservation cannot exceed 24 hours.', 'ReservationDurationTooLong');
         }
 
         if (!$this->isAllowedReservationTimeSlot($eventDateTime) || !$this->isAllowedReservationTimeSlot($endDateTime)) {

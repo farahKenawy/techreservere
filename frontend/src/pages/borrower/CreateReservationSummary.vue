@@ -267,6 +267,10 @@ function validateReservationSubmission() {
     return 'End date and time must be later than the start date and time.';
   }
 
+  if (endDateTime - startDateTime > 24 * 60 * 60 * 1000) {
+    return 'A reservation cannot exceed 24 hours.';
+  }
+
   if (!isAllowedTimeSlot(reservationFormStore.activityTimeFrom) || !isAllowedTimeSlot(reservationFormStore.activityTimeTo)) {
     return 'Activity time must be between 7:00 AM and 9:00 PM using :00 or :30 increments.';
   }

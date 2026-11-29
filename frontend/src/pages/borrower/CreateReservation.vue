@@ -571,6 +571,8 @@ function validateReservationDetails() {
     const endDateTime = new Date(`${formState.value.activityEndDate}T${formState.value.activityTimeTo}`);
     if (Number.isNaN(startDateTime.getTime()) || Number.isNaN(endDateTime.getTime()) || endDateTime <= startDateTime) {
       validationErrors.activityTime = 'End time must be later than the start time.';
+    } else if (endDateTime - startDateTime > 24 * 60 * 60 * 1000) {
+      validationErrors.activityTime = 'A reservation cannot exceed 24 hours.';
     } else if (!isAllowedTimeSlot(formState.value.activityTimeFrom) || !isAllowedTimeSlot(formState.value.activityTimeTo)) {
       validationErrors.activityTime = 'Activity time must be between 7:00 AM and 9:00 PM using :00 or :30 increments.';
     }

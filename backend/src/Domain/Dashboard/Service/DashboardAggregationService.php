@@ -2,6 +2,7 @@
 
 namespace App\Domain\Dashboard\Service;
 
+use App\Domain\Analytics\Contract\AnalyticsReportDataProviderContract;
 use App\Domain\Account\Service\AccountReadService;
 use App\Domain\Equipment\Entity\EquipmentEntity;
 use App\Domain\Equipment\Repository\EquipmentRepository;
@@ -12,7 +13,8 @@ use App\Domain\Reservation\Repository\ReservationRepository;
 use App\Domain\Venue\Entity\VenueEntity;
 use App\Domain\Venue\Repository\VenueRepository;
 
-class DashboardAggregationService
+// AI MODIFIED: DashboardAggregationService
+class DashboardAggregationService implements AnalyticsReportDataProviderContract
 {
     private const OVERVIEW_CACHE_TTL_SECONDS = 30;
 
