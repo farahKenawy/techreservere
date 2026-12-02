@@ -32,6 +32,7 @@ import {
   validateManageAccountUpdateForm,
 } from '../manageAccounts/manageAccountsHelpers.js';
 
+// AI MODIFIED: useManageAccountsPage
 export function useManageAccountsPage() {
   const authStore = useAuthenticationStore();
   const activeAccountTab = ref(getDefaultAccountTab());
@@ -128,8 +129,6 @@ export function useManageAccountsPage() {
 
     return true;
   });
-  const isUpdateFormReady = computed(() => !updateAccountLoading.value && validateUpdateAccountForm() === '');
-
   const accountTabs = computed(() => [
     { label: 'Admin', value: 'admin', count: accountsByTab.value.admin.length },
     { label: 'User', value: 'user', count: accountsByTab.value.user.length },
@@ -440,6 +439,13 @@ export function useManageAccountsPage() {
     return validateManageAccountUpdateForm(updateForm);
   }
 
+  /**
+   * @function handleUpdateProfilePhotoChange
+   * @description Reads a supported profile photo and normalizes its data URL MIME type.
+   * @param {Event} event
+   * @returns {void}
+   */
+  // AI MODIFIED: handleUpdateProfilePhotoChange
   function handleUpdateProfilePhotoChange(event) {
     const file = event.target.files?.[0] || null;
     updateForm.profilePhotoName = '';
@@ -462,9 +468,18 @@ export function useManageAccountsPage() {
 
     const reader = new FileReader();
     reader.onload = () => {
+      const readerResult = String(reader.result || '');
+      const dataSeparatorIndex = readerResult.indexOf(',');
+      if (dataSeparatorIndex === -1) {
+        modalErrorMessage.value = 'Unable to read profile photo.';
+        event.target.value = '';
+        return;
+      }
+
+      const profilePhotoMimeType = file.name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
       updateForm.profilePhotoName = file.name;
-      updateForm.profilePhotoMimeType = file.type;
-      updateForm.profilePhotoData = String(reader.result || '');
+      updateForm.profilePhotoMimeType = profilePhotoMimeType;
+      updateForm.profilePhotoData = `data:${profilePhotoMimeType};base64,${readerResult.slice(dataSeparatorIndex + 1)}`;
       updateForm.profilePhotoPreview = updateForm.profilePhotoData;
       modalErrorMessage.value = '';
     };
@@ -708,7 +723,6 @@ export function useManageAccountsPage() {
     pageDescription,
     manageAccountsColumnCount,
     isAccessConfirmationReady,
-    isUpdateFormReady,
     accountTabs,
     filteredAccounts,
     manageAccountsStatusItems,

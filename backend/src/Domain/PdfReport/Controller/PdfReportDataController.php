@@ -38,7 +38,7 @@ class PdfReportDataController extends AbstractController
      * @param Request $request
      * @return JsonResponse
      */
-    // ===== AI GENERATED: getPdfReportData =====
+    // ===== AI MODIFIED: getPdfReportData =====
     // Purpose: Validate the request and expose the report DTO.
     // Inputs: report type and date query parameters.
     // Returns: stable JSON response or explicit validation error.
@@ -48,7 +48,7 @@ class PdfReportDataController extends AbstractController
     public function getPdfReportData(string $reportType, Request $request): JsonResponse
     {
         $normalizedReportType = strtolower(trim($reportType));
-        if (!in_array($normalizedReportType, ['analytics', 'reservations', 'inventory', 'accounts'], true)) {
+        if (!in_array($normalizedReportType, ['analytics', 'reservations', 'inventory', 'accounts', 'facilities'], true)) {
             return $this->createErrorResponse('PdfReportTypeInvalid', 'The requested report type is not supported.', 422);
         }
 

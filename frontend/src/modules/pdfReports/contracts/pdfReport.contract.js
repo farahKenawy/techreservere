@@ -1,5 +1,5 @@
 // ===== AI MODIFIED CONTRACT: PdfReportDataResponse =====
-// CONTRACT CHANGE: Add backend-generated report summaries, distributions, and interpretations.
+// CONTRACT CHANGE: Add facility and venue report data to the supported report types.
 /**
  * @typedef {Object} PdfReportSummary
  * @property {number} [totalEquipment]
@@ -109,7 +109,19 @@
  */
 
 /**
- * @typedef {'analytics'|'reservations'|'inventory'|'accounts'} PdfReportType
+ * @typedef {Object} PdfReportVenue
+ * @property {number|string} [venueIdentifier]
+ * @property {string} [venueName]
+ * @property {string|null} [venueLocation]
+ * @property {string|null} [floorLevel]
+ * @property {number|null} [capacityLimit]
+ * @property {string|null} [availabilityDate]
+ * @property {string} [operationalStatus]
+ * @property {string} [availabilityStatus]
+ */
+
+/**
+ * @typedef {'analytics'|'reservations'|'inventory'|'accounts'|'facilities'} PdfReportType
  */
 
 /**
@@ -153,6 +165,7 @@
  * @property {Array<PdfReportReservation>} [reservations]
  * @property {Array<PdfReportEquipment>} [equipment]
  * @property {Array<PdfReportAccount>} [accounts]
+ * @property {Array<PdfReportVenue>} [venues]
  * @property {PdfReportPresentation} reportPresentation
  */
 

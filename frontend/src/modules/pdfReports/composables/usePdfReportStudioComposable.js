@@ -45,7 +45,7 @@ const reportStore = usePdfReportStudioStore();
 const sourceData = computed(() => reportStore.reportData);
 const isLoading = computed(() => reportStore.isLoading);
 const loadError = computed(() => reportStore.loadError);
-const reportTypeLabels = { analytics: 'Analytics', reservations: 'Reservations', inventory: 'Inventory', accounts: 'Accounts' };
+const reportTypeLabels = { analytics: 'Analytics', reservations: 'Reservations', inventory: 'Inventory', accounts: 'Accounts', facilities: 'Facilities (Venues)' };
 const models = [
   { number: '01', label: 'Demand trend', title: 'Operational forecasting', algorithm: 'SARIMA', summary: 'Projects upcoming equipment demand from reservation activity.', tone: 'green' },
   { number: '02', label: 'Risk bands', title: 'Inventory monitoring', algorithm: 'Random Forest', summary: 'Highlights stock pressure, overdue returns and usage frequency.', tone: 'amber' },
@@ -152,19 +152,24 @@ const datasetHelpText = computed(() => ({
   reservations: 'Reservation activity in the current reporting window, grouped by status.',
   inventory: 'Equipment quantities, availability, category, and operational status.',
   accounts: 'Accepted accounts with role, access status, and creation details.',
+  facilities: 'Venue locations, capacity, operational status, and current availability.',
 })[reportType.value]);
 const datasetOverviewTitle = computed(() => ({
   reservations: 'Reservation activity overview',
   inventory: 'Inventory readiness overview',
   accounts: 'Account access overview',
+  facilities: 'Facilities availability overview',
 })[reportType.value] || 'Dataset overview');
 const datasetOverviewSubtitle = computed(() => ({
   reservations: 'Requests in the selected period, grouped by current workflow status.',
   inventory: 'Equipment records grouped by operational state.',
   accounts: 'Accepted accounts grouped by assigned role.',
+  facilities: 'Venues grouped by their current availability status.',
 })[reportType.value] || 'Records in the selected report dataset.');
-const datasetTableTitle = computed(() => ({ reservations: 'Reservation register', inventory: 'Equipment inventory register', accounts: 'Account register' })[reportType.value] || 'Report register');
-const datasetTableSubtitle = computed(() => `Report period: ${report.period}. Data is sourced from the TechReserve application.`);
+const datasetTableTitle = computed(() => ({ reservations: 'Reservation register', inventory: 'Equipment inventory register', accounts: 'Account register', facilities: 'Facilities & venue register' })[reportType.value] || 'Report register');
+const datasetTableSubtitle = computed(() => reportType.value === 'facilities'
+  ? `Current facilities snapshot generated ${report.generatedAt}.`
+  : `Report period: ${report.period}. Data is sourced from the TechReserve application.`);
 const reportRows = computed(() => {
   if (reportType.value === 'reservations') return (sourceData.value.reservations || []).map((reservationRecord) => ({
     rowIdentifier: reservationRecord.reservationIdentifier,
@@ -194,6 +199,16 @@ const reportRows = computed(() => {
     status: accountRecord.isActive === false ? 'Inactive' : 'Active',
     created: formatShortDate(accountRecord.createdTimestamp || ''),
   }));
+  if (reportType.value === 'facilities') return (sourceData.value.venues || []).map((venueRecord) => ({
+    rowIdentifier: venueRecord.venueIdentifier,
+    venueName: venueRecord.venueName || 'Venue',
+    location: venueRecord.venueLocation || '—',
+    floor: venueRecord.floorLevel || '—',
+    capacity: venueRecord.capacityLimit ?? '—',
+    availabilityDate: venueRecord.availabilityDate ? formatShortDate(venueRecord.availabilityDate) : '—',
+    operationalStatus: venueRecord.operationalStatus || 'Unknown',
+    availabilityStatus: venueRecord.availabilityStatus || 'Unknown',
+  }));
   return [];
 });
 const reportSummaryCards = computed(() => {
@@ -211,6 +226,7 @@ const reportColumns = computed(() => ({
   reservations: [{ key: 'reference', label: 'Reference' }, { key: 'requester', label: 'Requester' }, { key: 'organization', label: 'Organization' }, { key: 'event', label: 'Event date' }, { key: 'status', label: 'Status' }],
   inventory: [{ key: 'asset', label: 'Asset ID' }, { key: 'equipmentName', label: 'Equipment' }, { key: 'category', label: 'Category' }, { key: 'total', label: 'Total' }, { key: 'available', label: 'Available' }, { key: 'reserved', label: 'Reserved' }, { key: 'maintenance', label: 'Maintenance' }, { key: 'status', label: 'Status' }],
   accounts: [{ key: 'account', label: 'Account ID' }, { key: 'name', label: 'Name' }, { key: 'email', label: 'Email' }, { key: 'role', label: 'Role' }, { key: 'status', label: 'Access' }, { key: 'created', label: 'Created' }],
+  facilities: [{ key: 'venueName', label: 'Venue' }, { key: 'location', label: 'Location' }, { key: 'floor', label: 'Floor' }, { key: 'capacity', label: 'Capacity' }, { key: 'availabilityDate', label: 'Available from' }, { key: 'operationalStatus', label: 'Operational status' }, { key: 'availabilityStatus', label: 'Availability' }],
 })[reportType.value] || []);
 const previewRows = computed(() => reportRows.value.slice(0, 6));
 const extraReportChunks = computed(() => {
@@ -285,6 +301,11 @@ function handleReportTypeChange() {
       title: 'Account Access & Role Summary Report',
       brief: 'This report summarizes accepted TechReserve accounts, role distribution, active access status, and account creation coverage for administrative review.',
       figures: ['Account Roles & Access', 'Account Status Findings', 'Account Register Coverage', 'Recommended Access Review'],
+    },
+    facilities: {
+      title: 'Facilities & Venue Availability Report',
+      brief: 'This report summarizes registered facilities and venues, including location, floor, capacity, operational status, and current availability.',
+      figures: ['Venue Availability Summary', 'Operational Status Findings', 'Facilities Register Coverage', 'Recommended Facilities Review'],
     },
   }[reportType.value];
   if (config) {

@@ -160,6 +160,7 @@
 </template>
 
 <script setup>
+// AI MODIFIED: EquipmentModalComponent
 import { computed, ref, watch } from 'vue';
 import equipmentApi from '@/modules/reservation/services/equipmentApi.js';
 import {

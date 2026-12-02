@@ -391,10 +391,17 @@ function validatePasswordForm(passwordForm, passwordRequirements) {
   return '';
 }
 
+/**
+ * @function validateProfilePhoto
+ * @description Validates the selected profile photo format and size.
+ * @param {File} file
+ * @returns {string}
+ */
+// AI MODIFIED: validateProfilePhoto
 function validateProfilePhoto(file) {
   const fileName = file.name.toLowerCase();
   if (!fileName.endsWith('.jpg') || file.type !== 'image/jpeg') return 'Profile photo must be a .jpg image only.';
-  if (file.size > 2 * 1024 * 1024) return 'Profile photo must be 2 MB or smaller.';
+  if (file.size > 5 * 1024 * 1024) return 'Profile photo must be 5 MB or smaller.';
   return '';
 }
 

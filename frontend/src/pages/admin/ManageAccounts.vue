@@ -333,7 +333,7 @@
               </label>
               <label class="manage-accounts-field-wide">
                 <strong>Profile Photo:</strong>
-                <input type="file" accept=".jpg,image/jpeg" :disabled="isProcessing || updateAccountLoading" @change="handleUpdateProfilePhotoChange" />
+                <input type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" :disabled="isProcessing || updateAccountLoading" @change="handleUpdateProfilePhotoChange" />
               </label>
             </div>
 
@@ -352,7 +352,7 @@
 
             <div class="manage-accounts-modal-actions manage-accounts-modal-actions--wide">
               <button class="manage-accounts-cancel-button" type="button" :disabled="isProcessing || updateAccountLoading" @click="closeModals">Cancel</button>
-              <button class="manage-accounts-save-button" type="submit" :disabled="isProcessing || updateAccountLoading || !isUpdateFormReady">
+              <button class="manage-accounts-save-button" type="submit" :disabled="isProcessing || updateAccountLoading">
                 {{ isProcessing ? 'Saving...' : 'Save Changes' }}
               </button>
             </div>
@@ -563,6 +563,7 @@ import './css/ManageAccounts.css';
 import { adminNavigationItems } from '@/shared/constants/adminNavigationItems.js';
 import { useManageAccountsPage } from './composables/useManageAccountsPage.js';
 
+// AI MODIFIED: ManageAccounts
 const createAccountModals = ref(null);
 
 const {
@@ -598,7 +599,6 @@ const {
   pageDescription,
   manageAccountsColumnCount,
   isAccessConfirmationReady,
-  isUpdateFormReady,
   accountTabs,
   filteredAccounts,
   manageAccountsStatusItems,
