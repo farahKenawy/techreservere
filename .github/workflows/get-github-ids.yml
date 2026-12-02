@@ -1,0 +1,23 @@
+
+name: Get GitHub IDs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  get-ids:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Display GitHub IDs
+        env:
+          REPO_ID: ${{ github.event.repository.id }}
+          OWNER_ID: ${{ github.event.repository.owner.id }}
+          REPO_NAME: ${{ github.repository }}
+        run: |
+          echo "Repository: $REPO_NAME"
+          echo "Repository ID: $REPO_ID"
+          echo "Owner ID: $OWNER_ID"
