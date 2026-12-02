@@ -5,6 +5,7 @@ namespace App\Domain\Reservation\Service;
 use App\Domain\Account\Entity\AccountEntity;
 use App\Domain\Account\Repository\AccountRepository;
 use App\Domain\Notification\Service\NotificationDispatchService;
+use App\Domain\Reservation\Contract\ReservationReportDataProviderContract;
 use App\Domain\Reservation\DTO\ReservationResponseDTO;
 use App\Domain\Reservation\Entity\ReservationEntity;
 use App\Domain\Reservation\Repository\ReservationRepository;
@@ -14,7 +15,8 @@ use App\Shared\Exceptions\DomainNotFoundException;
 use App\Shared\Exceptions\DomainValidationException;
 use App\Shared\Utils\RoleConstants;
 
-class ReservationReviewService
+// AI MODIFIED: ReservationReviewService
+class ReservationReviewService implements ReservationReportDataProviderContract
 {
     public function __construct(
         private readonly ReservationRepository $reservationRepository,

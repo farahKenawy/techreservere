@@ -2,10 +2,12 @@
 
 namespace App\Domain\Account\Service;
 
+use App\Domain\Account\Contract\AcceptedAccountReportDataProviderContract;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 
-class AccountReadService
+// AI MODIFIED: AccountReadService
+class AccountReadService implements AcceptedAccountReportDataProviderContract
 {
     public function __construct(
         private readonly Connection $connection,

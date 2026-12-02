@@ -44,6 +44,10 @@ domain_analytics_controllers:
     resource: "../src/Domain/Analytics/Controller/"
     type: attribute
 
+domain_pdf_report_controllers:
+    resource: "../src/Domain/PdfReport/Controller/"
+    type: attribute
+
 domain_notification_controllers:
     resource: "../src/Domain/Notification/Controller/"
     type: attribute
