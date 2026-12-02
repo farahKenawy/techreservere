@@ -1,11 +1,22 @@
 import { apiUrl } from '@/shared/utils/apiBase.js';
-import { getStoredAuthToken, normalizeAuthToken } from '@/shared/utils/authToken.js';
+import { resolveAuthToken, normalizeAuthToken } from '@/shared/utils/authToken.js';
 
-function buildHeaders(token, includeJson = false) {
+async function buildHeaders(token, includeJson = false) {
   const headers = {};
-  const bearerToken = normalizeAuthToken(token) || getStoredAuthToken();
-  if (includeJson) headers['Content-Type'] = 'application/json';
-  if (bearerToken) headers.Authorization = `Bearer ${bearerToken}`;
+
+  const bearerToken =
+    normalizeAuthToken(token) || await resolveAuthToken();
+
+  if (!bearerToken) {
+    throw new Error('Authentication required. Please sign in again.');
+  }
+
+  if (includeJson) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  headers.Authorization = `Bearer ${bearerToken}`;
+
   return headers;
 }
 
@@ -38,7 +49,7 @@ export const adminManageAccountsApi = {
     try {
       const response = await fetch(apiUrl('/api/v1/accounts'), {
         method: 'GET',
-        headers: buildHeaders(token),
+        headers: await buildHeaders(token),
       });
       return parseResponse(response);
     } catch (error) {
@@ -50,7 +61,7 @@ export const adminManageAccountsApi = {
     try {
       const response = await fetch(apiUrl(`/api/v1/accounts/type/${encodeURIComponent(accountType)}`), {
         method: 'GET',
-        headers: buildHeaders(token),
+        headers: await buildHeaders(token),
       });
       return parseResponse(response);
     } catch (error) {
@@ -62,7 +73,7 @@ export const adminManageAccountsApi = {
     try {
       const response = await fetch(apiUrl(`/api/v1/accounts/${accountIdentifier}`), {
         method: 'GET',
-        headers: buildHeaders(token),
+        headers: await buildHeaders(token),
       });
       return parseResponse(response);
     } catch (error) {
@@ -74,7 +85,7 @@ export const adminManageAccountsApi = {
     try {
       const response = await fetch(apiUrl(`/api/v1/accounts/${accountIdentifier}/admin-details`), {
         method: 'PUT',
-        headers: buildHeaders(token, true),
+        headers: await buildHeaders(token, true),
         body: JSON.stringify(accountPayload),
       });
       return parseResponse(response);
@@ -87,7 +98,7 @@ export const adminManageAccountsApi = {
     try {
       const response = await fetch(apiUrl(`/api/v1/accounts/${accountIdentifier}/work-logs`), {
         method: 'GET',
-        headers: buildHeaders(token),
+        headers: await buildHeaders(token),
       });
       return parseResponse(response);
     } catch (error) {
@@ -99,7 +110,7 @@ export const adminManageAccountsApi = {
     try {
       const response = await fetch(apiUrl(`/api/v1/accounts/${accountIdentifier}/access`), {
         method: 'PATCH',
-        headers: buildHeaders(token, true),
+        headers: await buildHeaders(token, true),
         body: JSON.stringify({ isActive, ...payload }),
       });
       return parseResponse(response);
@@ -112,7 +123,7 @@ export const adminManageAccountsApi = {
     try {
       const response = await fetch(apiUrl(`/api/v1/accounts/${accountIdentifier}`), {
         method: 'DELETE',
-        headers: buildHeaders(token, true),
+        headers: await buildHeaders(token, true),
         body: JSON.stringify(confirmationPayload),
       });
       return parseResponse(response);
