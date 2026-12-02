@@ -1,5 +1,5 @@
 import { apiUrl } from '@/shared/utils/apiBase.js';
-import { getStoredAuthToken, normalizeAuthToken } from '@/shared/utils/authToken.js';
+import { resolveAuthToken, normalizeAuthToken } from '@/shared/utils/authToken.js';
 
 function buildHeaders(token, includeJson = false) {
   const headers = {};
