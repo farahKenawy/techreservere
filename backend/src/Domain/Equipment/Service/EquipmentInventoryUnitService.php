@@ -135,9 +135,22 @@ class EquipmentInventoryUnitService
         );
     }
 
-    public function saveUnitsForEquipment(int $equipmentIdentifier, string $equipmentCategory, array $unitRecords, array $legacyFallback = []): void
+    // ===== AI MODIFIED: saveUnitsForEquipment =====
+    public function saveUnitsForEquipment(
+        int $equipmentIdentifier,
+        string $equipmentCategory,
+        array $unitRecords,
+        array $legacyFallback = [],
+        bool $allowIncompleteUnitRecords = false
+    ): void
     {
-        $normalizedUnits = $this->normalizeUnitPayload($equipmentIdentifier, $equipmentCategory, $unitRecords, $legacyFallback);
+        $normalizedUnits = $this->normalizeUnitPayload(
+            $equipmentIdentifier,
+            $equipmentCategory,
+            $unitRecords,
+            $legacyFallback,
+            $allowIncompleteUnitRecords
+        );
 
         $this->connection->transactional(function () use ($equipmentIdentifier, $normalizedUnits): void {
             $this->connection->executeStatement(
@@ -310,6 +323,7 @@ class EquipmentInventoryUnitService
         return $counts;
     }
 
+    // ===== AI MODIFIED: migrateLegacyAggregateInventory =====
     private function migrateLegacyAggregateInventory(): void
     {
         $legacyRows = $this->connection->fetchAllAssociative(
@@ -362,12 +376,20 @@ class EquipmentInventoryUnitService
                 $equipmentIdentifier,
                 (string) ($row['equipment_category'] ?? ''),
                 $generatedUnits,
-                []
+                [],
+                true
             );
         }
     }
 
-    private function normalizeUnitPayload(int $equipmentIdentifier, string $equipmentCategory, array $unitRecords, array $legacyFallback): array
+    // ===== AI MODIFIED: normalizeUnitPayload =====
+    private function normalizeUnitPayload(
+        int $equipmentIdentifier,
+        string $equipmentCategory,
+        array $unitRecords,
+        array $legacyFallback,
+        bool $allowIncompleteUnitRecords
+    ): array
     {
         $units = [];
         foreach ($unitRecords as $index => $unitRecord) {
@@ -382,20 +404,12 @@ class EquipmentInventoryUnitService
             $conditionStatus = trim((string) ($unitRecord['conditionStatus'] ?? ''));
             $storageLocation = $this->normalizeNullableString($unitRecord['storageLocation'] ?? $legacyFallback['storageLocation'] ?? null);
 
-            if ($barcode === null) {
-                throw new \InvalidArgumentException(sprintf('Equipment unit %d is missing a barcode.', $index + 1));
-            }
-
-            if ($assetTag === null) {
-                throw new \InvalidArgumentException(sprintf('Equipment unit %d is missing an asset tag.', $index + 1));
-            }
-
             if ($conditionStatus === '') {
                 throw new \InvalidArgumentException(sprintf('Equipment unit %d is missing a condition status.', $index + 1));
             }
 
-            if ($storageLocation === null) {
-                throw new \InvalidArgumentException(sprintf('Equipment unit %d is missing a storage location.', $index + 1));
+            if (!$allowIncompleteUnitRecords && ($barcode === null || $assetTag === null || $storageLocation === null)) {
+                throw new \InvalidArgumentException(sprintf('Equipment unit %d is missing required inventory details.', $index + 1));
             }
 
             $units[] = [

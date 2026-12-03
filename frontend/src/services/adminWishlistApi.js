@@ -1,11 +1,25 @@
 import { apiUrl } from '@/shared/utils/apiBase.js';
-import { getStoredAuthToken, normalizeAuthToken } from '@/shared/utils/authToken.js';
+import { normalizeAuthToken, refreshAuthToken, resolveAuthToken } from '@/shared/utils/authToken.js';
 
-function buildHeaders(token, includeJson = false) {
+/**
+ * @function buildHeaders
+ * @description Builds request headers with the active Clerk token or stored auth token.
+ * @param {string|null} token
+ * @param {boolean} includeJson
+ * @returns {Promise<Record<string, string>>}
+ */
+// AI MODIFIED: buildHeaders
+async function buildHeaders(token, includeJson = false) {
   const headers = {};
-  const bearerToken = normalizeAuthToken(token) || getStoredAuthToken();
+  const clerkSession = typeof window === 'undefined' ? null : window.Clerk?.session;
+  const bearerToken = typeof clerkSession?.getToken === 'function'
+    ? await refreshAuthToken()
+    : normalizeAuthToken(token) || await resolveAuthToken();
+  if (!bearerToken) {
+    throw new Error('Authentication required. Please sign in again.');
+  }
   if (includeJson) headers['Content-Type'] = 'application/json';
-  if (bearerToken) headers.Authorization = `Bearer ${bearerToken}`;
+  headers.Authorization = `Bearer ${bearerToken}`;
   return headers;
 }
 
@@ -40,11 +54,19 @@ async function parseResponse(response) {
   };
 }
 
+/**
+ * @function sendWishlistRequest
+ * @description Sends an account request operation and normalizes its response.
+ * @param {string} path
+ * @param {Object} requestOptions
+ * @returns {Promise<Object>}
+ */
+// AI MODIFIED: sendWishlistRequest
 async function sendWishlistRequest(path, { method = 'GET', token, payload } = {}) {
   try {
     const response = await fetch(apiUrl(path), {
       method,
-      headers: buildHeaders(token, payload !== undefined),
+      headers: await buildHeaders(token, payload !== undefined),
       ...(payload !== undefined ? { body: JSON.stringify(payload) } : {}),
     });
 
@@ -54,11 +76,19 @@ async function sendWishlistRequest(path, { method = 'GET', token, payload } = {}
   }
 }
 
+/**
+ * @function fetchWishlistBlob
+ * @description Fetches a protected supporting document as a blob.
+ * @param {string} path
+ * @param {string|null} token
+ * @returns {Promise<Object>}
+ */
+// AI MODIFIED: fetchWishlistBlob
 async function fetchWishlistBlob(path, token) {
   try {
     const response = await fetch(apiUrl(path), {
       method: 'GET',
-      headers: buildHeaders(token, false),
+      headers: await buildHeaders(token, false),
     });
 
     if (!response.ok) {

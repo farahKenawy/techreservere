@@ -331,10 +331,6 @@
               <input v-model.trim="form.equipmentBrand" type="text" maxlength="120" />
             </label>
             <label>
-              <span>Specific Model</span>
-              <input v-model.trim="form.equipmentModel" type="text" maxlength="160" placeholder="e.g. Sony PXW-Z90" />
-            </label>
-            <label>
               <span>Total Quantity / Unit Count</span>
               <input v-model.number="form.availableQuantity" type="number" min="1" />
             </label>
@@ -899,7 +895,6 @@ function openEditModal(equipment) {
     equipmentName: equipment.equipmentName,
     equipmentCategory: equipment.equipmentCategory || equipment.categoryName,
     equipmentBrand: equipment.equipmentBrand || '',
-    equipmentModel: equipment.equipmentModel || '',
     availableQuantity: equipment.availableQuantity,
     operationalStatus: equipment.operationalStatus || equipment.equipmentState,
     description: equipment.description || equipment.scheduleDescription || '',
@@ -1065,31 +1060,22 @@ function inventoryHealthBadgeClass(equipment) {
     : 'equipment-page__status-badge--available';
 }
 
+// AI MODIFIED: isInventoryIncomplete
 function isInventoryIncomplete(equipment) {
   if (!equipment) {
     return true;
   }
 
-  if (!String(equipment.equipmentBrand || '').trim() || !String(equipment.equipmentModel || '').trim()) {
-    return true;
-  }
-
-  if (!Array.isArray(equipment.specifications) || equipment.specifications.length === 0) {
+  if (!String(equipment.equipmentBrand || '').trim()) {
     return true;
   }
 
   const units = Array.isArray(equipment.units) ? equipment.units : [];
-  if (units.length === 0 || units.length !== Number(equipment.totalQuantity || 0)) {
+  if (units.length > 0 && units.length !== Number(equipment.totalQuantity || 0)) {
     return true;
   }
 
-  return units.some((unit) => (
-    !String(unit?.equipmentUnitIdentifierCode || '').trim()
-    || !String(unit?.barcode || '').trim()
-    || !String(unit?.assetTag || '').trim()
-    || !String(unit?.conditionStatus || '').trim()
-    || !String(unit?.storageLocation || '').trim()
-  ));
+  return units.some((unit) => !String(unit?.equipmentUnitIdentifierCode || '').trim());
 }
 
 function createEmptyForm() {
@@ -1097,7 +1083,6 @@ function createEmptyForm() {
     equipmentName: '',
     equipmentCategory: '',
     equipmentBrand: '',
-    equipmentModel: '',
     availableQuantity: 1,
     operationalStatus: 'Available',
     description: '',

@@ -10,7 +10,7 @@ use App\Shared\Utils\RoleConstants;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 
-// ===== AI GENERATED TEST: PdfReportDataController =====
+// ===== AI MODIFIED TEST: PdfReportDataController =====
 // Purpose: Validate the PDF report HTTP boundary.
 // Scope: PDF report controller contract and access metadata.
 // Covers:
@@ -67,6 +67,40 @@ final class PdfReportDataControllerTest extends TestCase
                 ],
             ],
         ], $responsePayload);
+    }
+
+    /**
+     * @function testAcceptsFacilitiesReportType
+     * @description Allows the supported facilities report type through the HTTP boundary.
+     * @return void
+     */
+    public function testAcceptsFacilitiesReportType(): void
+    {
+        $reportService = $this->createMock(PdfReportDataService::class);
+        $reportService
+            ->expects(self::once())
+            ->method('getPdfReportData')
+            ->willReturn(new PdfReportDataResponseDTO('facilities', [
+                'venues' => [],
+                'reportPresentation' => [
+                    'summaryCards' => [],
+                    'distribution' => [],
+                    'interpretations' => [],
+                    'recordCount' => 0,
+                    'riskScore' => null,
+                    'riskStatus' => null,
+                ],
+            ]));
+        $reportController = new PdfReportDataController($reportService);
+
+        $response = $reportController->getPdfReportData('facilities', new Request([
+            'startDate' => '2026-11-01',
+            'endDate' => '2026-11-30',
+        ]));
+        $responsePayload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('facilities', $responsePayload['data']['reportType']);
     }
 
     /**

@@ -19,7 +19,7 @@ import { buildAuthorizationHeaders, resolveAuthToken } from '@/shared/utils/auth
  * @returns {Promise<import('@/modules/pdfReports/contracts/pdfReport.contract.js').PdfReportDataset>}
  */
 export async function loadPdfReportDataService(reportType, dateRange) {
-  const allowedReportTypes = ['analytics', 'reservations', 'inventory', 'accounts'];
+  const allowedReportTypes = ['analytics', 'reservations', 'inventory', 'accounts', 'facilities'];
   if (!allowedReportTypes.includes(reportType)) {
     throw new TypeError('Unsupported PDF report type.');
   }

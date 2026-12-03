@@ -3,6 +3,7 @@
 namespace App\Domain\Venue\Service;
 
 use App\Domain\Account\Repository\AccountRepository;
+use App\Domain\Venue\Contract\VenueReportDataProviderContract;
 use App\Domain\Venue\DTO\VenueResponseDTO;
 use App\Domain\Venue\Entity\VenueEntity;
 use App\Domain\Venue\Repository\VenueRepository;
@@ -14,7 +15,7 @@ use App\Shared\Exceptions\DomainValidationException;
 use App\Shared\Utils\AppClock;
 use Doctrine\DBAL\Connection;
 
-class VenueManagementService
+class VenueManagementService implements VenueReportDataProviderContract
 {
     private const ALLOWED_OPERATIONAL_STATUSES = ['Active', 'Inactive', 'Maintenance'];
     private const ALLOWED_AVAILABILITY_STATUSES = ['Available', 'Unavailable'];
@@ -34,6 +35,21 @@ class VenueManagementService
     {
         $this->venueRepository = $venueRepository;
         $this->reservationRepository = $reservationRepository;
+    }
+
+    /**
+     * @function getVenuesForReport
+     * @description Exposes venue response DTOs through the report contract.
+     * @return VenueResponseDTO[]
+     */
+    // ===== AI MODIFIED: getVenuesForReport =====
+    // Purpose: Delegate report reads to the venue domain.
+    // Inputs: none.
+    // Returns: normalized venue response DTOs.
+    // Flow: Reuse the established venue listing.
+    public function getVenuesForReport(): array
+    {
+        return $this->getAllVenues();
     }
 
     /** @return VenueResponseDTO[] */

@@ -5,7 +5,7 @@
         <header class="pdf-studio__brand">
           <div class="pdf-studio__brand-kicker"><span></span> Editorial Report Studio</div>
           <div class="pdf-studio__brand-row">
-            <h1>PDF Analytics Builder</h1>
+            <h1>PDF Report Builder</h1>
             <span class="pdf-studio__page-badge">A4 · {{ totalReportPages }} pages</span>
           </div>
         </header>
@@ -35,6 +35,7 @@
                 <option value="reservations">Reservations</option>
                 <option value="inventory">Inventory</option>
                 <option value="accounts">Accounts</option>
+                <option value="facilities">Facilities</option>
               </select>
             </label>
             <small>{{ datasetHelpText }}</small>
@@ -64,10 +65,10 @@
 
           <section class="pdf-studio__form-section">
             <div class="pdf-studio__interpretation-heading">
-              <h2><span>3</span> Graph descriptions &amp; interpretations</h2>
+              <h2><span>3</span> {{ reportType === 'analytics' ? 'Graph descriptions & interpretations' : 'Report interpretations' }}</h2>
               <button type="button" @click="generateGraphInterpretations">Regenerate</button>
             </div>
-            <p class="pdf-studio__auto-note">Interpretations are generated from the current analytics data and remain editable.</p>
+            <p class="pdf-studio__auto-note">Interpretations are generated from the current report data and remain editable.</p>
             <label v-for="(figureRecord, figureIndex) in report.figures" :key="figureRecord.label">{{ figureRecord.label }}<textarea v-model="figureRecord.explanation" rows="4"></textarea></label>
           </section>
 
@@ -79,7 +80,7 @@
       <section class="pdf-studio__preview-area">
         <div class="pdf-studio__preview-note">
           <strong>PRINT PREVIEW</strong>
-          <span>Formatted as a <b>{{ totalReportPages }}-page Executive A4 Factsheet</b> with dedicated graph interpretations.</span>
+          <span>Formatted as a <b>{{ totalReportPages }}-page Executive A4 Factsheet</b> with dedicated report interpretations.</span>
           <small>Tip: Enable “Background graphics” in the print dialog.</small>
         </div>
 

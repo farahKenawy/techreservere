@@ -4,6 +4,7 @@ const GENERATED_ASSET_ID_PATTERN = /^F\d{3}-\d{3}-\d{3}$/;
 const LEGACY_ASSET_ID_PATTERN = /^TR-[A-Z]{3}-\d{4}$/;
 const ALLOWED_PHOTO_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
 
+// AI MODIFIED: EQUIPMENT_FORM_VALIDATORS
 const EQUIPMENT_FORM_VALIDATORS = [
   {
     isInvalid: (form) => form.equipmentName.length < 2,
@@ -18,10 +19,6 @@ const EQUIPMENT_FORM_VALIDATORS = [
     message: 'Equipment brand must be at least 2 characters.',
   },
   {
-    isInvalid: (form) => form.equipmentModel.length < 1,
-    message: 'Equipment model is required.',
-  },
-  {
     isInvalid: (form) => !Number.isInteger(form.availableQuantity) || form.availableQuantity <= 0,
     message: 'Available quantity must be a whole number greater than zero.',
   },
@@ -34,15 +31,7 @@ const EQUIPMENT_FORM_VALIDATORS = [
     message: 'Description is required.',
   },
   {
-    isInvalid: (form) => !Array.isArray(form.specifications) || form.specifications.length === 0,
-    message: 'At least one equipment specification is required.',
-  },
-  {
-    isInvalid: (form) => !Array.isArray(form.units) || form.units.length === 0,
-    message: 'At least one equipment unit is required.',
-  },
-  {
-    isInvalid: (form) => Array.isArray(form.units) && form.units.length !== form.availableQuantity,
+    isInvalid: (form) => form.units.length > 0 && form.units.length !== form.availableQuantity,
     message: 'Available quantity must match the number of equipment unit rows.',
   },
   {

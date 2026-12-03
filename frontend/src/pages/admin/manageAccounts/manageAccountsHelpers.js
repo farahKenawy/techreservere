@@ -3,6 +3,8 @@ import {
   formatNullableDateTime as formatSharedNullableDateTime,
 } from '@/shared/utils/dateTimeDisplay.js';
 
+const PROFILE_PHOTO_EXTENSION_PATTERN = /\.(?:jpe?g|png)$/i;
+
 export function normalizeAccount(account) {
   const roleDesignation = account.roleDesignation || account.role_designation || 'ROLE_BORROWER';
   const firstName = account.firstName || account.first_name || '';
@@ -137,19 +139,35 @@ export function sanitizeAccountPhoneInput(value) {
   return String(value || '').replace(/\D/g, '').slice(0, 10);
 }
 
+/**
+ * @function validateProfilePhotoFile
+ * @description Validates the profile photo filename extension and size.
+ * @param {File|null} file
+ * @returns {string}
+ */
+// AI MODIFIED: validateProfilePhotoFile
 export function validateProfilePhotoFile(file) {
   if (!file) return '';
 
   const fileName = String(file.name || '').toLowerCase();
-  const mimeType = String(file.type || '').toLowerCase();
+  if (!PROFILE_PHOTO_EXTENSION_PATTERN.test(fileName)) {
+    return 'Profile photo must be a .jpg, .jpeg, or .png image.';
+  }
 
-  if (!fileName.endsWith('.jpg') || mimeType !== 'image/jpeg') {
-    return 'Profile photo must be a .jpg image only.';
+  if (file.size > 5 * 1024 * 1024) {
+    return 'Profile photo must be 5 MB or smaller.';
   }
 
   return '';
 }
 
+/**
+ * @function validateManageAccountUpdateForm
+ * @description Validates account fields and the selected profile photo filename.
+ * @param {Object} updateForm
+ * @returns {string}
+ */
+// AI MODIFIED: validateManageAccountUpdateForm
 export function validateManageAccountUpdateForm(updateForm) {
   const lastName = updateForm.lastName.trim();
   const firstName = updateForm.firstName.trim();
@@ -167,8 +185,8 @@ export function validateManageAccountUpdateForm(updateForm) {
     return 'Phone number must be exactly 10 digits and begin with 9.';
   }
 
-  if (updateForm.profilePhotoName && !updateForm.profilePhotoName.toLowerCase().endsWith('.jpg')) {
-    return 'Profile photo must be a .jpg image only.';
+  if (updateForm.profilePhotoName && !PROFILE_PHOTO_EXTENSION_PATTERN.test(updateForm.profilePhotoName)) {
+    return 'Profile photo must be a .jpg, .jpeg, or .png image.';
   }
 
   return '';

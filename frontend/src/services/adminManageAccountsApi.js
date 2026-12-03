@@ -1,11 +1,20 @@
 import { apiUrl } from '@/shared/utils/apiBase.js';
-import { resolveAuthToken, normalizeAuthToken } from '@/shared/utils/authToken.js';
+import { normalizeAuthToken, refreshAuthToken, resolveAuthToken } from '@/shared/utils/authToken.js';
 
+/**
+ * @function buildHeaders
+ * @description Builds request headers with the active Clerk token or stored auth token.
+ * @param {string|null} token
+ * @param {boolean} includeJson
+ * @returns {Promise<Record<string, string>>}
+ */
+// AI MODIFIED: buildHeaders
 async function buildHeaders(token, includeJson = false) {
   const headers = {};
-
-  const bearerToken =
-    normalizeAuthToken(token) || await resolveAuthToken();
+  const clerkSession = typeof window === 'undefined' ? null : window.Clerk?.session;
+  const bearerToken = typeof clerkSession?.getToken === 'function'
+    ? await refreshAuthToken()
+    : normalizeAuthToken(token) || await resolveAuthToken();
 
   if (!bearerToken) {
     throw new Error('Authentication required. Please sign in again.');

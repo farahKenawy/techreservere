@@ -10,12 +10,14 @@ use App\Domain\PdfReport\DTO\PdfReportDataRequestDTO;
 use App\Domain\PdfReport\DTO\PdfReportDataResponseDTO;
 use App\Domain\Reservation\Contract\ReservationReportDataProviderContract;
 use App\Domain\Reservation\DTO\ReservationResponseDTO;
+use App\Domain\Venue\Contract\VenueReportDataProviderContract;
+use App\Domain\Venue\DTO\VenueResponseDTO;
 
 class PdfReportDataService
 {
-    // ===== AI GENERATED: __construct =====
+    // ===== AI MODIFIED: __construct =====
     // Purpose: Inject report providers from each required domain.
-    // Inputs: analytics, reservation, equipment, and account contracts.
+    // Inputs: analytics, reservation, equipment, account, and venue contracts.
     // Returns: initialized service.
     // Flow: Store each domain provider.
     /**
@@ -23,13 +25,15 @@ class PdfReportDataService
      * @param ReservationReportDataProviderContract $reservationReportDataProvider
      * @param EquipmentReportDataProviderContract $equipmentReportDataProvider
      * @param AcceptedAccountReportDataProviderContract $accountReportDataProvider
+     * @param VenueReportDataProviderContract $venueReportDataProvider
      * @return void
      */
     public function __construct(
         private readonly AnalyticsReportDataProviderContract $analyticsReportDataProvider,
         private readonly ReservationReportDataProviderContract $reservationReportDataProvider,
         private readonly EquipmentReportDataProviderContract $equipmentReportDataProvider,
-        private readonly AcceptedAccountReportDataProviderContract $accountReportDataProvider
+        private readonly AcceptedAccountReportDataProviderContract $accountReportDataProvider,
+        private readonly VenueReportDataProviderContract $venueReportDataProvider
     ) {
     }
 
@@ -52,6 +56,7 @@ class PdfReportDataService
             'reservations' => $this->buildReservationReportData($requestDTO),
             'inventory' => $this->buildEquipmentReportData(),
             'accounts' => $this->buildAccountReportData(),
+            'facilities' => $this->buildFacilityReportData(),
             default => throw new PdfReportTypeNotSupportedException(),
         };
 
@@ -348,6 +353,99 @@ class PdfReportDataService
                 $reportDistribution,
                 $interpretations,
                 $accountCount
+            ),
+        ];
+    }
+
+    /**
+     * @function buildFacilityReportData
+     * @description Builds a report-safe facility and venue register.
+     * @return array<string, mixed>
+     */
+    // ===== AI GENERATED: buildFacilityReportData =====
+    // Purpose: Summarize venue location, capacity, and current status.
+    // Inputs: venue response DTOs from the venue domain.
+    // Returns: normalized venue records and presentation summaries.
+    // Flow: Map safe fields, calculate status groups, build narratives.
+    private function buildFacilityReportData(): array
+    {
+        $venueRows = array_map(
+            static function (VenueResponseDTO $venueDTO): array {
+                $venueRecord = $venueDTO->toResponseArray();
+
+                return [
+                    'venueIdentifier' => $venueRecord['venueIdentifier'],
+                    'venueName' => $venueRecord['venueName'],
+                    'venueLocation' => $venueRecord['venueLocation'],
+                    'floorLevel' => $venueRecord['floorLevel'],
+                    'capacityLimit' => $venueRecord['capacityLimit'],
+                    'availabilityDate' => $venueRecord['availabilityDate'],
+                    'operationalStatus' => $venueRecord['operationalStatus'] ?: 'Unknown',
+                    'availabilityStatus' => $venueRecord['availabilityStatus'] ?: 'Unknown',
+                ];
+            },
+            $this->venueReportDataProvider->getVenuesForReport()
+        );
+
+        $venueCount = count($venueRows);
+        $availableCount = count(array_filter(
+            $venueRows,
+            static fn (array $venueRow): bool => strtolower($venueRow['availabilityStatus']) === 'available'
+        ));
+        $unavailableCount = $venueCount - $availableCount;
+        $operationalCount = count(array_filter(
+            $venueRows,
+            static fn (array $venueRow): bool => strtolower($venueRow['operationalStatus']) === 'active'
+        ));
+        $totalCapacity = array_sum(array_map(
+            static fn (array $venueRow): int => (int) ($venueRow['capacityLimit'] ?? 0),
+            $venueRows
+        ));
+        $availabilityRate = $venueCount > 0 ? (int) round(($availableCount / $venueCount) * 100) : 0;
+        $reportDistribution = $this->buildReportDistribution($venueRows, 'availabilityStatus');
+        $leadingStatus = $reportDistribution[0]['label'] ?? 'No availability group';
+        $interpretations = [
+            $venueCount > 0
+                ? sprintf(
+                    'TLDR: %d facilities and venues are listed. %d (%d%%) are currently available and %d are unavailable, with a combined stated capacity of %d. %s Interpretation: review unavailable venues before confirming new bookings.',
+                    $venueCount,
+                    $availableCount,
+                    $availabilityRate,
+                    $unavailableCount,
+                    $totalCapacity,
+                    $leadingStatus . ' is the largest availability group.'
+                )
+                : 'No facilities or venues are available in this report. Interpretation: add venue records or refresh the report before reviewing facility capacity.',
+            sprintf(
+                'What the register shows: venue name, location, floor, capacity, operational status, and current availability for %d records. %d venues are operational. Interpretation: compare venue capacity and status with upcoming facility needs.',
+                $venueCount,
+                $operationalCount
+            ),
+            sprintf(
+                'Coverage: %d venue records with a combined stated capacity of %d. Availability is a current status snapshot and is not filtered by the report date range. Interpretation: confirm venue status with facility staff before scheduling.',
+                $venueCount,
+                $totalCapacity
+            ),
+            $unavailableCount > 0
+                ? sprintf(
+                    'Recommended review: investigate the %d unavailable venues and confirm any operational restrictions or availability dates before assigning them to events.',
+                    $unavailableCount
+                )
+                : 'Recommended review: all listed venues are available. Continue routine inspections and verify capacity and operational status before each event.',
+        ];
+
+        return [
+            'venues' => $venueRows,
+            'reportPresentation' => $this->buildReportPresentation(
+                [
+                    ['label' => 'Total venues', 'value' => $venueCount, 'note' => 'Registered facilities'],
+                    ['label' => 'Available', 'value' => $availableCount, 'note' => 'Currently available venues'],
+                    ['label' => 'Operational', 'value' => $operationalCount, 'note' => 'Active venue records'],
+                    ['label' => 'Total capacity', 'value' => $totalCapacity, 'note' => 'Combined stated capacity'],
+                ],
+                $reportDistribution,
+                $interpretations,
+                $venueCount
             ),
         ];
     }

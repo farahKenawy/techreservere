@@ -11,6 +11,8 @@ use App\Domain\PdfReport\Service\PdfReportTypeNotSupportedException;
 use App\Domain\PdfReport\Service\PdfReportDataService;
 use App\Domain\Reservation\Contract\ReservationReportDataProviderContract;
 use App\Domain\Reservation\DTO\ReservationResponseDTO;
+use App\Domain\Venue\Contract\VenueReportDataProviderContract;
+use App\Domain\Venue\DTO\VenueResponseDTO;
 use PHPUnit\Framework\TestCase;
 
 // ===== AI MODIFIED TEST: PdfReportDataService =====
@@ -20,7 +22,7 @@ use PHPUnit\Framework\TestCase;
 // 1. Reservation date filtering and presentation summaries.
 // 2. Inventory thresholds and safe report rows.
 // 3. Analytics risk and narrative normalization.
-// 4. Account field normalization and sensitive-field omission.
+// 4. Account and venue report field normalization and sensitive-field omission.
 final class PdfReportDataServiceTest extends TestCase
 {
     /**
@@ -74,7 +76,8 @@ final class PdfReportDataServiceTest extends TestCase
             $this->createMock(AnalyticsReportDataProviderContract::class),
             $reservationProvider,
             $this->createMock(EquipmentReportDataProviderContract::class),
-            $this->createMock(AcceptedAccountReportDataProviderContract::class)
+            $this->createMock(AcceptedAccountReportDataProviderContract::class),
+            $this->createStub(VenueReportDataProviderContract::class)
         );
         $requestDTO = new PdfReportDataRequestDTO(
             'reservations',
@@ -140,7 +143,8 @@ final class PdfReportDataServiceTest extends TestCase
             $this->createMock(AnalyticsReportDataProviderContract::class),
             $this->createMock(ReservationReportDataProviderContract::class),
             $equipmentProvider,
-            $this->createMock(AcceptedAccountReportDataProviderContract::class)
+            $this->createMock(AcceptedAccountReportDataProviderContract::class),
+            $this->createStub(VenueReportDataProviderContract::class)
         );
 
         $responseDTO = $reportService->getPdfReportData(new PdfReportDataRequestDTO(
@@ -202,7 +206,8 @@ final class PdfReportDataServiceTest extends TestCase
             $analyticsProvider,
             $this->createMock(ReservationReportDataProviderContract::class),
             $this->createMock(EquipmentReportDataProviderContract::class),
-            $this->createMock(AcceptedAccountReportDataProviderContract::class)
+            $this->createMock(AcceptedAccountReportDataProviderContract::class),
+            $this->createStub(VenueReportDataProviderContract::class)
         );
 
         $responseDTO = $reportService->getPdfReportData(new PdfReportDataRequestDTO(
@@ -245,7 +250,8 @@ final class PdfReportDataServiceTest extends TestCase
             $this->createMock(AnalyticsReportDataProviderContract::class),
             $this->createMock(ReservationReportDataProviderContract::class),
             $this->createMock(EquipmentReportDataProviderContract::class),
-            $accountProvider
+            $accountProvider,
+            $this->createStub(VenueReportDataProviderContract::class)
         );
 
         $responseDTO = $reportService->getPdfReportData(new PdfReportDataRequestDTO(
@@ -263,6 +269,76 @@ final class PdfReportDataServiceTest extends TestCase
     }
 
     /**
+     * @function testFacilityReportBuildsVenueRegisterAndAvailabilitySummary
+     * @description Includes safe venue fields and groups current availability.
+     * @return void
+     */
+    public function testFacilityReportBuildsVenueRegisterAndAvailabilitySummary(): void
+    {
+        $venueProvider = $this->createMock(VenueReportDataProviderContract::class);
+        $venueProvider
+            ->expects(self::once())
+            ->method('getVenuesForReport')
+            ->willReturn([
+                new VenueResponseDTO(
+                    31,
+                    'Main Hall',
+                    'North Wing',
+                    'Level 1',
+                    180,
+                    '2026-01-01',
+                    'Active',
+                    'Available',
+                    'Private facility description',
+                    'private-image-data',
+                    '2026-01-01T00:00:00+00:00',
+                    [],
+                    [['reservationIdentifier' => 99]]
+                ),
+                new VenueResponseDTO(
+                    32,
+                    'Meeting Room',
+                    'South Wing',
+                    'Level 2',
+                    70,
+                    '2026-01-01',
+                    'Maintenance',
+                    'Unavailable',
+                    null,
+                    null,
+                    '2026-01-01T00:00:00+00:00'
+                ),
+            ]);
+        $reportService = new PdfReportDataService(
+            $this->createStub(AnalyticsReportDataProviderContract::class),
+            $this->createStub(ReservationReportDataProviderContract::class),
+            $this->createStub(EquipmentReportDataProviderContract::class),
+            $this->createStub(AcceptedAccountReportDataProviderContract::class),
+            $venueProvider
+        );
+
+        $responseDTO = $reportService->getPdfReportData(new PdfReportDataRequestDTO(
+            'facilities',
+            new \DateTimeImmutable('2026-11-01'),
+            new \DateTimeImmutable('2026-11-30')
+        ));
+
+        self::assertSame('facilities', $responseDTO->reportType);
+        self::assertSame([31, 32], array_column($responseDTO->reportData['venues'], 'venueIdentifier'));
+        self::assertArrayNotHasKey('imageUrl', $responseDTO->reportData['venues'][0]);
+        self::assertArrayNotHasKey('description', $responseDTO->reportData['venues'][0]);
+        self::assertArrayNotHasKey('reservationDetails', $responseDTO->reportData['venues'][0]);
+        self::assertSame(
+            [2, 1, 1, 250],
+            array_column($responseDTO->reportData['reportPresentation']['summaryCards'], 'value')
+        );
+        self::assertSame(
+            ['Available', 'Unavailable'],
+            array_column($responseDTO->reportData['reportPresentation']['distribution'], 'label')
+        );
+    }
+
+    /**
      * @function testUnsupportedReportTypeThrowsDomainException
      * @description Rejects an unsupported report type at the service boundary.
      * @return void
@@ -273,7 +349,8 @@ final class PdfReportDataServiceTest extends TestCase
             $this->createMock(AnalyticsReportDataProviderContract::class),
             $this->createMock(ReservationReportDataProviderContract::class),
             $this->createMock(EquipmentReportDataProviderContract::class),
-            $this->createMock(AcceptedAccountReportDataProviderContract::class)
+            $this->createMock(AcceptedAccountReportDataProviderContract::class),
+            $this->createStub(VenueReportDataProviderContract::class)
         );
         $requestDTO = new PdfReportDataRequestDTO(
             'unsupported',

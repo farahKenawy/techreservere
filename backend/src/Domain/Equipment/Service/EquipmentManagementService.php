@@ -56,12 +56,23 @@ class EquipmentManagementService implements EquipmentReportDataProviderContract
         return $this->transformEntityToDTO($reloadedEntity);
     }
 
+    // ===== AI MODIFIED: updateEquipment =====
     public function updateEquipment(int $equipmentIdentifier, EquipmentCreateRequestDTO $requestDTO): EquipmentResponseDTO
     {
         $this->ensureEquipmentSchemaReady();
         $entity = $this->equipmentRepository->find($equipmentIdentifier);
         if ($entity === null) {
             throw new DomainNotFoundException('Equipment not found: ' . $equipmentIdentifier);
+        }
+
+        $unitRowsWereOmitted = $requestDTO->units === [];
+        $existingUnitRecords = [];
+        if ($unitRowsWereOmitted) {
+            $existingUnitRecords = $this->equipmentInventoryUnitService
+                ->fetchUnitsByEquipmentIds([$equipmentIdentifier])[$equipmentIdentifier] ?? [];
+            if ($existingUnitRecords !== [] && count($existingUnitRecords) !== $requestDTO->availableQuantity) {
+                throw new DomainValidationException('Available quantity must match the number of equipment unit rows.');
+            }
         }
 
         $normalizedPayload = $this->validateAndNormalizePayload(
@@ -71,7 +82,9 @@ class EquipmentManagementService implements EquipmentReportDataProviderContract
         $this->hydrateEquipmentEntity($entity, $normalizedPayload);
         $this->persistEquipment($entity);
         $this->equipmentInventoryUnitService->updateParentMetadata($equipmentIdentifier, $normalizedPayload);
-        $this->saveEquipmentUnits($equipmentIdentifier, $normalizedPayload, $requestDTO);
+        if (!$unitRowsWereOmitted || $existingUnitRecords === []) {
+            $this->saveEquipmentUnits($equipmentIdentifier, $normalizedPayload, $requestDTO);
+        }
 
         $reloadedEntity = $this->equipmentRepository->find($equipmentIdentifier) ?? $entity;
         return $this->transformEntityToDTO($reloadedEntity);
@@ -215,6 +228,7 @@ class EquipmentManagementService implements EquipmentReportDataProviderContract
         );
     }
 
+    // ===== AI MODIFIED: validateAndNormalizePayload =====
     private function validateAndNormalizePayload(EquipmentCreateRequestDTO $requestDTO, ?int $currentIdentifier = null): array
     {
         $equipmentName = trim($requestDTO->equipmentName);
@@ -235,6 +249,12 @@ class EquipmentManagementService implements EquipmentReportDataProviderContract
         $photoPositionX = $this->normalizePhotoPosition($requestDTO->photoPositionX);
         $photoPositionY = $this->normalizePhotoPosition($requestDTO->photoPositionY);
 
+        if ($equipmentModel === '' && $currentIdentifier !== null) {
+            $existingMetadata = $this->equipmentInventoryUnitService
+                ->fetchParentMetadataByEquipmentIds([$currentIdentifier])[$currentIdentifier] ?? [];
+            $equipmentModel = trim((string) ($existingMetadata['equipmentModel'] ?? ''));
+        }
+
         if (strlen($equipmentName) < 2) {
             throw new DomainValidationException('Equipment name must be at least 2 characters.');
         }
@@ -245,10 +265,6 @@ class EquipmentManagementService implements EquipmentReportDataProviderContract
 
         if (strlen($equipmentBrand) < 2) {
             throw new DomainValidationException('Equipment brand must be at least 2 characters.');
-        }
-
-        if ($equipmentModel === '') {
-            throw new DomainValidationException('Equipment model is required.');
         }
 
         if ($availableQuantity <= 0) {
@@ -267,11 +283,7 @@ class EquipmentManagementService implements EquipmentReportDataProviderContract
             throw new DomainValidationException('Description is required.');
         }
 
-        if ($specifications === []) {
-            throw new DomainValidationException('At least one equipment specification is required.');
-        }
-
-        if (count($units) !== $availableQuantity) {
+        if ($units !== [] && count($units) !== $availableQuantity) {
             throw new DomainValidationException('Available quantity must match the number of equipment unit rows.');
         }
 
@@ -474,11 +486,13 @@ class EquipmentManagementService implements EquipmentReportDataProviderContract
         }
     }
 
+    // ===== AI MODIFIED: saveEquipmentUnits =====
     private function saveEquipmentUnits(int $equipmentIdentifier, array $normalizedPayload, EquipmentCreateRequestDTO $requestDTO): void
     {
         $unitRecords = is_array($requestDTO->units) ? $requestDTO->units : [];
+        $allowIncompleteUnitRecords = $unitRecords === [];
 
-        if ($unitRecords === []) {
+        if ($allowIncompleteUnitRecords) {
             $unitRecords = [];
             for ($index = 0; $index < max(1, (int) $normalizedPayload['availableQuantity']); $index++) {
                 $unitRecords[] = [
@@ -502,7 +516,8 @@ class EquipmentManagementService implements EquipmentReportDataProviderContract
                 [
                     'availabilityStatus' => $normalizedPayload['operationalStatus'] ?? 'Available',
                     'remarks' => $normalizedPayload['remarks'] ?? null,
-                ]
+                ],
+                $allowIncompleteUnitRecords
             );
         } catch (\InvalidArgumentException $exception) {
             throw new DomainValidationException($exception->getMessage());

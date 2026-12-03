@@ -6,6 +6,7 @@ use App\Domain\Equipment\DTO\EquipmentCreateRequestDTO;
 use App\Domain\Equipment\Entity\EquipmentEntity;
 use App\Domain\Equipment\Repository\EquipmentRepository;
 use App\Domain\Equipment\Service\EquipmentAssetIdValidator;
+use App\Domain\Equipment\Service\EquipmentInventoryUnitService;
 use App\Domain\Equipment\Service\EquipmentManagementService;
 use App\Domain\Reservation\Repository\ReservationRepository;
 use App\Shared\Exceptions\DomainNotFoundException;
@@ -16,9 +17,11 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 #[AllowMockObjectsWithoutExpectations]
+// ===== AI MODIFIED TEST: EquipmentManagementService =====
 class EquipmentManagementServiceTest extends TestCase
 {
     private EquipmentRepository|MockObject $equipmentRepository;
+    private EquipmentInventoryUnitService|MockObject $equipmentInventoryUnitService;
     private ReservationRepository|MockObject $reservationRepository;
     private Connection|MockObject $connection;
     private EquipmentManagementService $service;
@@ -26,13 +29,15 @@ class EquipmentManagementServiceTest extends TestCase
     protected function setUp(): void
     {
         $this->equipmentRepository = $this->createMock(EquipmentRepository::class);
+        $this->equipmentInventoryUnitService = $this->createMock(EquipmentInventoryUnitService::class);
         $this->reservationRepository = $this->createMock(ReservationRepository::class);
         $this->connection = $this->createMock(Connection::class);
         $this->service = new EquipmentManagementService(
             $this->equipmentRepository,
             new EquipmentAssetIdValidator(),
             $this->reservationRepository,
-            $this->connection
+            $this->connection,
+            $this->equipmentInventoryUnitService
         );
 
         $schemaReadyProperty = new \ReflectionProperty($this->service, 'equipmentSchemaEnsured');
@@ -73,6 +78,48 @@ class EquipmentManagementServiceTest extends TestCase
         $this->assertSame('F123-456-789', $capturedEntity->getAssetId());
         $this->assertSame('Projector', $response->equipmentName);
         $this->assertSame('F123-456-789', $response->assetId);
+    }
+
+    public function testCreateEquipmentGeneratesUnitsWhenUnitRowsAreOmitted(): void
+    {
+        $this->equipmentInventoryUnitService
+            ->expects($this->once())
+            ->method('saveUnitsForEquipment')
+            ->with(
+                $this->anything(),
+                'Presentation',
+                $this->callback(static fn (array $unitRecords): bool => count($unitRecords) === 5
+                    && $unitRecords[0]['barcode'] === 'BARCODE-001'
+                    && $unitRecords[1]['barcode'] === null),
+                $this->anything(),
+                true
+            );
+
+        $this->service->createEquipment($this->validRequest());
+    }
+
+    public function testCreateEquipmentAllowsMissingModel(): void
+    {
+        $this->equipmentRepository
+            ->expects($this->once())
+            ->method('findOneByBarcode')
+            ->willReturn(null);
+        $this->equipmentRepository
+            ->expects($this->once())
+            ->method('findOneByAssetId')
+            ->willReturn(null);
+        $this->equipmentRepository
+            ->expects($this->once())
+            ->method('persistEquipment');
+        $this->equipmentInventoryUnitService
+            ->expects($this->once())
+            ->method('updateParentMetadata')
+            ->with(
+                $this->anything(),
+                $this->callback(static fn (array $payload): bool => $payload['equipmentModel'] === null)
+            );
+
+        $this->service->createEquipment($this->validRequest(equipmentModel: null));
     }
 
     public function testCreateEquipmentGeneratesAssetIdAndBarcodeWhenMissing(): void
@@ -180,6 +227,37 @@ class EquipmentManagementServiceTest extends TestCase
         $this->assertSame(3, $existingEquipment->getAvailableQuantity());
         $this->assertSame('F222-333-444', $existingEquipment->getAssetId());
         $this->assertSame('Laptop', $response->equipmentName);
+    }
+
+    public function testUpdateEquipmentPreservesExistingModelWhenRequestOmitsIt(): void
+    {
+        $existingEquipment = new EquipmentEntity();
+
+        $this->equipmentRepository
+            ->expects($this->exactly(2))
+            ->method('find')
+            ->with(10)
+            ->willReturn($existingEquipment);
+        $this->equipmentRepository
+            ->expects($this->once())
+            ->method('findOneByBarcode')
+            ->willReturn(null);
+        $this->equipmentRepository
+            ->expects($this->once())
+            ->method('findOneByAssetId')
+            ->willReturn(null);
+        $this->equipmentInventoryUnitService
+            ->method('fetchParentMetadataByEquipmentIds')
+            ->willReturn([10 => ['equipmentModel' => 'Existing model']]);
+        $this->equipmentInventoryUnitService
+            ->expects($this->once())
+            ->method('updateParentMetadata')
+            ->with(
+                10,
+                $this->callback(static fn (array $payload): bool => $payload['equipmentModel'] === 'Existing model')
+            );
+
+        $this->service->updateEquipment(10, $this->validRequest(equipmentModel: null));
     }
 
     public function testUpdateEquipmentPreservesExistingIdentifiersWhenRequestIdentifiersAreBlank(): void
@@ -350,7 +428,8 @@ class EquipmentManagementServiceTest extends TestCase
         string $operationalStatus = 'Available',
         string $description = 'Classroom presentation projector.',
         string $barcode = 'BARCODE-001',
-        string $assetId = 'F123-456-789'
+        string $assetId = 'F123-456-789',
+        ?string $equipmentModel = 'PowerLite 2250U'
     ): EquipmentCreateRequestDTO {
         return new EquipmentCreateRequestDTO(
             equipmentName: $equipmentName,
@@ -358,6 +437,7 @@ class EquipmentManagementServiceTest extends TestCase
             equipmentBrand: $equipmentBrand,
             availableQuantity: $availableQuantity,
             operationalStatus: $operationalStatus,
+            equipmentModel: $equipmentModel,
             description: $description,
             barcode: $barcode,
             assetId: $assetId
